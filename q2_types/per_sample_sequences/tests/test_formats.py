@@ -15,7 +15,7 @@ from unittest.mock import patch, Mock
 
 import pandas as pd
 
-from rachis.plugin.testing import TestPluginBase
+from qiime2.plugin.testing import TestPluginBase
 from qiime2.plugin import ValidationError
 
 from q2_types._util import _fastq_record_counts
