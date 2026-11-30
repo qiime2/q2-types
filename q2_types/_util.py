@@ -63,11 +63,9 @@ class FastqGzFormat(model.BinaryFileFormat):
     """
 
     def _check_n_records(self, n=None):
-        """Validate FASTQ records and save the full count if requested."""
         counts = _fastq_record_counts.get() if n is None else None
-        path = str(self)
         record_count = 0
-        with gzip.open(path, mode='rt', encoding='ascii') as fh:
+        with gzip.open(str(self), mode='rt', encoding='ascii') as fh:
             zipper = itertools.zip_longest(*[fh] * 4)
             if n is None:
                 file_ = enumerate(zipper)
@@ -110,7 +108,7 @@ class FastqGzFormat(model.BinaryFileFormat):
                 record_count += 1
 
         if counts is not None:
-            counts[path] = record_count
+            counts[str(self)] = record_count
 
     def _validate_(self, level):
         with self.open() as fh:
