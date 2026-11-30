@@ -464,6 +464,7 @@ class TestFormats(TestPluginBase):
         format = CasavaOneEightSingleLanePerSampleDirFmt(
             self.temp_dir.name, mode='r'
         )
+        format.validate('min')
         with self.assertRaisesRegex(
                 ValidationError,
                 "A pair of paired-end files were found not to have the same "
@@ -583,9 +584,10 @@ class TestFormats(TestPluginBase):
         format = SingleLanePerSamplePairedEndFastqDirFmt(
             self.temp_dir.name, mode='r')
 
-        with self.assertRaisesRegex(ValidationError,
-                                    'paired'):
-            format.validate()
+        for level in ('min', 'max'):
+            with self.subTest(level=level):
+                with self.assertRaisesRegex(ValidationError, 'paired'):
+                    format.validate(level)
 
     def test_slanepsample_paired_end_fastq_dir_fmt_incorrect_filenames(self):
         filenames = ('single_end_data/MANIFEST.txt', 'metadata.yml.txt',
