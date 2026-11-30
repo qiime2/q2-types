@@ -18,7 +18,9 @@ import pandas as pd
 from qiime2.plugin.testing import TestPluginBase
 from qiime2.plugin import ValidationError
 
+from q2_types._util import _fastq_record_counts
 from q2_types.multiplexed_sequences import ErrorCorrectionDetailsFmt
+from q2_types.per_sample_sequences import _formats
 from q2_types.per_sample_sequences import (
     CasavaOneEightSingleLanePerSampleDirFmt,
     CasavaOneEightLanelessPerSampleDirFmt,
@@ -34,6 +36,9 @@ from q2_types.per_sample_sequences import (
     SampleIdIndexedSingleEndPerSampleDirFmt, MultiMAGManifestFormat,
     MultiFASTADirectoryFormat, MultiBowtie2IndexDirFmt, ContigSequencesDirFmt,
     MultiBAMDirFmt, BAMDirFmt
+)
+from q2_types.per_sample_sequences._util import (
+    validate_paired_ends_equal_record_count,
 )
 
 
@@ -464,12 +469,56 @@ class TestFormats(TestPluginBase):
         format = CasavaOneEightSingleLanePerSampleDirFmt(
             self.temp_dir.name, mode='r'
         )
+        for level in ('min', 'max'):
+            with self.subTest(level=level):
+                with self.assertRaisesRegex(
+                        ValidationError,
+                        'A pair of paired-end files were found not to have '
+                        'the same number of records'):
+                    format.validate(level)
+
+    def test_casava_paired_record_count_context(self):
+        forward = shutil.copy(
+            self.get_data_path('Human-Kneecap_S1_L001_R1_001.fastq.gz'),
+            self.temp_dir.name)
+        reverse = shutil.copy(
+            self.get_data_path(
+                'paired_end_data/Human-Kneecap_S1_L001_R2_001.fastq.gz'),
+            self.temp_dir.name)
+        format = CasavaOneEightSingleLanePerSampleDirFmt(
+            self.temp_dir.name, mode='r')
+
+        def check_context(file_fwd, file_rev):
+            self.assertEqual(_fastq_record_counts.get(), expected_context)
+            validate_paired_ends_equal_record_count(file_fwd, file_rev)
+
+        expected_counts_by_level = {
+            'min': None,
+            'max': {forward: 3, reverse: 3},
+        }
+        for level, expected_context in expected_counts_by_level.items():
+            with self.subTest(level=level), patch.object(
+                    _formats, 'validate_paired_ends_equal_record_count',
+                    side_effect=check_context):
+                format.validate(level)
+
+    def test_paired_record_count_uses_equal_cached_counts(self):
+        forward = os.path.join(self.temp_dir.name, 'forward.fastq.gz')
+        reverse = os.path.join(self.temp_dir.name, 'reverse.fastq.gz')
+        token = _fastq_record_counts.set({forward: 3, reverse: 3})
+        self.addCleanup(_fastq_record_counts.reset, token)
+
+        validate_paired_ends_equal_record_count(forward, reverse)
+
+    def test_paired_record_count_rejects_unequal_cached_counts(self):
+        forward = os.path.join(self.temp_dir.name, 'forward.fastq.gz')
+        reverse = os.path.join(self.temp_dir.name, 'reverse.fastq.gz')
+        token = _fastq_record_counts.set({forward: 3, reverse: 2})
+        self.addCleanup(_fastq_record_counts.reset, token)
+
         with self.assertRaisesRegex(
-                ValidationError,
-                "A pair of paired-end files were found not to have the same "
-                "number of records"
-                ):
-            format.validate()
+                ValidationError, r'has 3 records\..*has 2 records\.'):
+            validate_paired_ends_equal_record_count(forward, reverse)
 
     def test_miseq_demux_dir_fmt_validate_positive(self):
         filepath = self.get_data_path('Human-Kneecap_S1_R1_001.fastq.gz')
@@ -557,7 +606,9 @@ class TestFormats(TestPluginBase):
         format = SingleLanePerSamplePairedEndFastqDirFmt(
             self.temp_dir.name, mode='r')
 
-        format.validate()
+        for level in ('min', 'max'):
+            with self.subTest(level=level):
+                format.validate(level)
 
     def test_slanepsample_paired_end_fastq_dir_fmt_validate_negative(self):
         filenames = ('paired_end_data/MANIFEST', 'metadata.yml',
