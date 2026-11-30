@@ -392,8 +392,10 @@ def validate_paired_ends_equal_record_count(file_fwd: str, file_rev: str):
         return num_lines
 
     use_cached_counts = file_fwd in counts and file_rev in counts
-    fwd_count = counts[file_fwd] if use_cached_counts else count_lines(file_fwd)
-    rev_count = counts[file_rev] if use_cached_counts else count_lines(file_rev)
+    fwd_count = (
+        counts[file_fwd] if use_cached_counts else count_lines(file_fwd))
+    rev_count = (
+        counts[file_rev] if use_cached_counts else count_lines(file_rev))
 
     if fwd_count != rev_count:
         raise ValidationError(

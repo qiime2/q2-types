@@ -55,6 +55,7 @@ def fasta_to_series(ff, constructor=skbio.DNA, lowercase=False,
 
 _fastq_record_counts = ContextVar('_fastq_record_counts', default=None)
 
+
 class FastqGzFormat(model.BinaryFileFormat):
     """
     A gzipped fastq file.
