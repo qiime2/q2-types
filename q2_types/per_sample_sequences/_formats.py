@@ -24,7 +24,7 @@ from qiime2.plugin import ValidationError
 from q2_types.bowtie2 import Bowtie2IndexDirFmt
 from q2_types.feature_data import DNAFASTAFormat
 from ._util import _parse_sequence_filename, _manifest_to_df
-from .._util import FastqGzFormat, FileDictMixin
+from .._util import FastqGzFormat, FileDictMixin, _fastq_record_counts
 from ._util import validate_paired_ends_equal_record_count
 
 
@@ -306,6 +306,17 @@ class CasavaOneEightSingleLanePerSampleDirFmt(model.DirectoryFormat):
             df[column] = df[column].apply(munge_fn_closure)
 
         return df
+
+    def validate(self, level='max'):
+        counts = None
+        if level == 'max' and self._CHECK_PAIRED:
+            counts = {}
+
+        token = _fastq_record_counts.set(counts)
+        try:
+            super().validate(level)
+        finally:
+            _fastq_record_counts.reset(token)
 
     def _validate_(self, level):
         forward_sids = []

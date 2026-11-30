@@ -15,7 +15,7 @@ from unittest.mock import patch, Mock
 
 import pandas as pd
 
-from qiime2.plugin.testing import TestPluginBase
+from rachis.plugin.testing import TestPluginBase
 from qiime2.plugin import ValidationError
 
 from q2_types.multiplexed_sequences import ErrorCorrectionDetailsFmt
@@ -464,12 +464,13 @@ class TestFormats(TestPluginBase):
         format = CasavaOneEightSingleLanePerSampleDirFmt(
             self.temp_dir.name, mode='r'
         )
-        with self.assertRaisesRegex(
-                ValidationError,
-                "A pair of paired-end files were found not to have the same "
-                "number of records"
-                ):
-            format.validate()
+        for level in ('min', 'max'):
+            with self.subTest(level=level):
+                with self.assertRaisesRegex(
+                        ValidationError,
+                        'A pair of paired-end files were found not to have '
+                        'the same number of records'):
+                    format.validate(level)
 
     def test_miseq_demux_dir_fmt_validate_positive(self):
         filepath = self.get_data_path('Human-Kneecap_S1_R1_001.fastq.gz')
@@ -557,7 +558,9 @@ class TestFormats(TestPluginBase):
         format = SingleLanePerSamplePairedEndFastqDirFmt(
             self.temp_dir.name, mode='r')
 
-        format.validate()
+        for level in ('min', 'max'):
+            with self.subTest(level=level):
+                format.validate(level)
 
     def test_slanepsample_paired_end_fastq_dir_fmt_validate_negative(self):
         filenames = ('paired_end_data/MANIFEST', 'metadata.yml',

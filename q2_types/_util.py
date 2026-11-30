@@ -11,6 +11,7 @@ import os
 import re
 import warnings
 from collections import defaultdict
+from contextvars import ContextVar
 from typing import List, TypeVar
 
 import numpy as np
@@ -51,6 +52,9 @@ def fasta_to_series(ff, constructor=skbio.DNA, lowercase=False,
 
 # These classes and their helper functions are located in this module to avoid
 # circular imports.
+
+_fastq_record_counts = ContextVar('_fastq_record_counts', default=None)
+
 class FastqGzFormat(model.BinaryFileFormat):
     """
     A gzipped fastq file.
@@ -58,7 +62,11 @@ class FastqGzFormat(model.BinaryFileFormat):
     """
 
     def _check_n_records(self, n=None):
-        with gzip.open(str(self), mode='rt', encoding='ascii') as fh:
+        """Validate FASTQ records and save the full count if requested."""
+        counts = _fastq_record_counts.get() if n is None else None
+        path = str(self)
+        record_count = 0
+        with gzip.open(path, mode='rt', encoding='ascii') as fh:
             zipper = itertools.zip_longest(*[fh] * 4)
             if n is None:
                 file_ = enumerate(zipper)
@@ -97,6 +105,11 @@ class FastqGzFormat(model.BinaryFileFormat):
                                           'match sequence length for record '
                                           'beginning on line %d'
                                           % (i * 4 + 1))
+
+                record_count += 1
+
+        if counts is not None:
+            counts[path] = record_count
 
     def _validate_(self, level):
         with self.open() as fh:
