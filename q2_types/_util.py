@@ -60,13 +60,13 @@ class FastqGzFormat(model.BinaryFileFormat):
 
     def _check_n_records(self, n=None):
         with gzip.open(str(self), mode='rt', encoding='ascii') as fh:
-            records = itertools.zip_longest(*[fh] * 4)
-            i = -1
-            if n is not None:
-                records = itertools.islice(records, max(0, n - 1))
-                i = 0
-            for header, seq, sep, qual in records:
-                i += 1
+            zipper = itertools.zip_longest(*[fh] * 4)
+            if n is None:
+                file_ = enumerate(zipper)
+            else:
+                file_ = zip(range(1, n), zipper)
+            for i, record in file_:
+                header, seq, sep, qual = record
 
                 if header[0] != '@':
                     raise ValidationError('Header on line %d is not FASTQ, '

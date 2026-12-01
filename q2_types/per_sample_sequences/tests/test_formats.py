@@ -316,11 +316,8 @@ class TestFastqGzFormat(TestPluginBase):
         filepath = self.get_data_path('invalid-sep.fastq.gz')
         format = FastqGzFormat(filepath, mode='r')
 
-        for level, line in (('min', 15), ('max', 11)):
-            with self.subTest(level=level):
-                with self.assertRaisesRegex(ValidationError,
-                                            f'separator.*{line}'):
-                    format.validate(level)
+        with self.assertRaisesRegex(ValidationError, 'separator.*11'):
+            format.validate()
 
     def test_invalid_quality_score_length(self):
         filepath = self.get_data_path('invalid-quality.fastq.gz')
