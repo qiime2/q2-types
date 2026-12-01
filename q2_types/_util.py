@@ -60,6 +60,8 @@ class FastqGzFormat(model.BinaryFileFormat):
 
     def _check_n_records(self, n=None):
         with gzip.open(str(self), mode='rt', encoding='ascii') as fh:
+            if n is None:
+                fh._CHUNK_SIZE = 256 * 1024
             zipper = itertools.zip_longest(*[fh] * 4)
             if n is None:
                 file_ = enumerate(zipper)
