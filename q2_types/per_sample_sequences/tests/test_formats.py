@@ -6,6 +6,7 @@
 # The full license is in the file LICENSE, distributed with this software.
 # ----------------------------------------------------------------------------
 
+import gzip
 import os.path
 import shutil
 import unittest
@@ -263,6 +264,20 @@ class TestRelativeFastqManifestFormats(TestPluginBase):
 
 class TestFastqGzFormat(TestPluginBase):
     package = 'q2_types.per_sample_sequences.tests'
+
+    def test_larger_read_ahead_only_at_max(self):
+        filepath = self.get_data_path('Human-Kneecap_S1_L001_R1_001.fastq.gz')
+        format = FastqGzFormat(filepath, mode='r')
+
+        for level in ('min', 'max'):
+            with self.subTest(level=level):
+                with gzip.open(filepath, mode='rt', encoding='ascii') as fh:
+                    default = getattr(fh, '_CHUNK_SIZE', None)
+                    with patch('q2_types._util.gzip.open', return_value=fh):
+                        format.validate(level)
+                    expected = (256 * 1024 if level == 'max' and
+                                default is not None else default)
+                    self.assertEqual(getattr(fh, '_CHUNK_SIZE', None), expected)
 
     def test_validate_positive(self):
         filepath = self.get_data_path('Human-Kneecap_S1_L001_R1_001.fastq.gz')
