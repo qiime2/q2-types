@@ -59,16 +59,17 @@ class FastqGzFormat(model.BinaryFileFormat):
     """
 
     def _check_n_records(self, n=None):
+        """Validate a prefix or all records in the gzipped FASTQ."""
         with gzip.open(str(self), mode='rt', encoding='ascii') as fh:
-            zipper = itertools.zip_longest(*[fh] * 4)
-            if n is None:
-                file_ = enumerate(zipper)
-            else:
-                file_ = zip(range(1, n), zipper)
-            for i, record in file_:
-                header, seq, sep, qual = record
+            records = itertools.zip_longest(*[fh] * 4)
+            i = -1
+            if n is not None:
+                records = itertools.islice(records, max(0, n - 1))
+                i = 0
+            for header, seq, sep, qual in records:
+                i += 1
 
-                if not header.startswith('@'):
+                if header[0] != '@':
                     raise ValidationError('Header on line %d is not FASTQ, '
                                           'records may be misaligned' %
                                           (i * 4 + 1))
@@ -85,7 +86,7 @@ class FastqGzFormat(model.BinaryFileFormat):
                     raise ValidationError('Missing separator for record '
                                           'beginning on line %d'
                                           % (i * 4 + 1))
-                elif not sep.startswith('+'):
+                elif sep[0] != '+':
                     raise ValidationError('Invalid separator on line %d'
                                           % (i * 4 + 3))
 
