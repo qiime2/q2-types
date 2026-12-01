@@ -59,7 +59,6 @@ class FastqGzFormat(model.BinaryFileFormat):
     """
 
     def _check_n_records(self, n=None):
-        """Validate a prefix or all records in the gzipped FASTQ."""
         with gzip.open(str(self), mode='rt', encoding='ascii') as fh:
             records = itertools.zip_longest(*[fh] * 4)
             i = -1
