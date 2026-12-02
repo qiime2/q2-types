@@ -57,6 +57,7 @@ class FastqGzFormat(model.BinaryFileFormat):
     A gzipped fastq file.
 
     """
+    COMPRESSION = 0
 
     def _check_n_records(self, n=None):
         with gzip.open(str(self), mode='rt', encoding='ascii') as fh:
