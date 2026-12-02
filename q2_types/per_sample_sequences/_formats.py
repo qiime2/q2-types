@@ -312,10 +312,14 @@ class CasavaOneEightSingleLanePerSampleDirFmt(model.DirectoryFormat):
         if level == 'max' and self._CHECK_PAIRED:
             counts = {}
 
+        # When the cache is enabled, FastqGzFormat._check_n_records() stores
+        # each file's record count by path in this ContextVar's dictionary.
+        # The paired-end check reads that same dictionary.
         token = _fastq_record_counts.set(counts)
         try:
             super().validate(level)
         finally:
+            # Restore the previous context value even if validation raises.
             _fastq_record_counts.reset(token)
 
     def _validate_(self, level):

@@ -370,6 +370,11 @@ def validate_paired_ends_equal_record_count(file_fwd: str, file_rev: str):
     Ensures that the number of lines in the `file_fwd` and `file_rev` fastq
     files match.
 
+    Reads the dictionary that FastqGzFormat._check_n_records() populates
+    with record counts keyed by file path. The ContextVar defaults to None
+    outside directory validation. If either cached count is missing, counts
+    lines in both files to compare like units.
+
     Parameters
     ----------
     file_fwd : str
