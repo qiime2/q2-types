@@ -7,6 +7,7 @@
 # ----------------------------------------------------------------------------
 
 
+import csv
 import functools
 import unittest
 import os
@@ -156,6 +157,27 @@ class TestTransformers(TestPluginBase):
         df = dirfmt.manifest.view(pd.DataFrame)
         for name in df['forward']:
             self.assertTrue((dirfmt.path / name).exists())
+
+    def test_casava_preserves_commas_in_sample_and_filename(self):
+        filename = 'sample,1_BC1_L001_R1_001.fastq.gz'
+        filepath = os.path.join(self.temp_dir.name, filename)
+        shutil.copyfile(
+            self.get_data_path('Human-Kneecap_S1_L001_R1_001.fastq.gz'),
+            filepath)
+        casava = CasavaOneEightSingleLanePerSampleDirFmt(
+            self.temp_dir.name, mode='r')
+        transformer = self.get_transformer(
+            CasavaOneEightSingleLanePerSampleDirFmt,
+            SingleLanePerSampleSingleEndFastqDirFmt)
+        result = transformer(casava)
+        manifest = result.manifest.view(FastqManifestFormat)
+        manifest.validate()
+        with manifest.open() as fh:
+            self.assertEqual(list(csv.DictReader(fh)), [
+                {'sample-id': 'sample,1', 'filename': filename,
+                 'direction': 'forward'}
+            ])
+        self.assertTrue((result.path / filename).is_file())
 
     def test_casava_one_eight_single_lane_per_sample_dirfmt_to_slpssefdf(self):
         filenames = ('Human-Kneecap_S1_L001_R1_001.fastq.gz',)

@@ -5,6 +5,7 @@
 #
 # The full license is in the file LICENSE, distributed with this software.
 # ----------------------------------------------------------------------------
+import csv
 import shutil
 import tempfile
 import gzip
@@ -61,6 +62,23 @@ class PairedPartitionersTests(TestPluginBase, PartitionTestingUtils):
     def tearDown(self):
         self.tempdir.cleanup()
         super().tearDown()
+
+    def test_partition_preserves_comma_in_sample_id(self):
+        input_manifest = os.path.join(self.tempdir.name, 'MANIFEST')
+        with open(input_manifest) as fh:
+            manifest = fh.read()
+        with open(input_manifest, 'w') as fh:
+            fh.write(manifest.replace('sample1,', '"sample,1",'))
+
+        partition = partition_samples_paired(self.demux)
+        manifest = partition['sample,1'].manifest.view(FastqManifestFormat)
+        manifest.validate()
+        with manifest.open() as fh:
+            rows = list(csv.DictReader(fh))
+        self.assertEqual([row['sample-id'] for row in rows],
+                         ['sample,1', 'sample,1'])
+        self.assertEqual([row['direction'] for row in rows],
+                         ['forward', 'reverse'])
 
     def test_partition(self):
         partition = partition_samples_paired(self.demux)

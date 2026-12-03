@@ -251,6 +251,19 @@ class TestRelativeFastqManifestFormats(TestPluginBase):
             filepath = self.get_data_path('relative_manifests/%s' % file)
             FastqManifestFormat(filepath, mode='r').validate()
 
+    def test_validate_quoted_commas(self):
+        filepath = Path(self.temp_dir.name) / 'MANIFEST'
+        filepath.write_text('sample-id,filename,direction\n'
+                            '"sample,1","reads,1.fastq.gz",forward\n')
+        FastqManifestFormat(filepath, mode='r').validate()
+
+    def test_reject_unclosed_quote(self):
+        filepath = Path(self.temp_dir.name) / 'MANIFEST'
+        filepath.write_text('sample-id,filename,direction\n'
+                            '"sample,1,reads.fastq.gz,forward\n')
+        with self.assertRaisesRegex(ValidationError, 'Invalid CSV on line 2'):
+            FastqManifestFormat(filepath, mode='r').validate()
+
     def test_validate_negative(self):
         files = ['no-data-MANIFEST', 'not-MANIFEST',
                  'relative_manifests/jagged-MANIFEST']

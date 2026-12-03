@@ -53,29 +53,26 @@ def _single_lane_per_sample_fastq_helper(
         parse_lane=True, parse_sample_id_only=False):
     result = output_cls()
     manifest = manifest_fmt()
-    manifest_fh = manifest.open()
-    writer = csv.writer(manifest_fh, lineterminator='\n')
-    writer.writerow(manifest_fmt.EXPECTED_HEADER)
-    for path, view in dirfmt.sequences.iter_views(fastq_fmt):
-        parsed = _parse_sequence_filename(
-            path, parse_lane=parse_lane,
-            parse_sample_id_only=parse_sample_id_only)
-        sample_id, barcode_id, lane_number, read_number, direction = parsed
+    with manifest.open() as manifest_fh:
+        writer = csv.writer(manifest_fh, lineterminator='\n')
+        writer.writerow(manifest_fmt.EXPECTED_HEADER)
+        for path, view in dirfmt.sequences.iter_views(fastq_fmt):
+            parsed = _parse_sequence_filename(
+                path, parse_lane=parse_lane,
+                parse_sample_id_only=parse_sample_id_only)
+            sample_id, barcode_id, lane_number, read_number, direction = parsed
 
-        result.sequences.write_data(view, fastq_fmt, sample_id=sample_id,
-                                    barcode_id=barcode_id,
-                                    lane_number=lane_number,
-                                    read_number=read_number)
+            result.sequences.write_data(view, fastq_fmt, sample_id=sample_id,
+                                        barcode_id=barcode_id,
+                                        lane_number=lane_number,
+                                        read_number=read_number)
 
-        filepath = result.sequences.path_maker(sample_id=sample_id,
-                                               barcode_id=barcode_id,
-                                               lane_number=lane_number,
-                                               read_number=read_number)
-        name = filepath.name
+            filepath = result.sequences.path_maker(
+                sample_id=sample_id, barcode_id=barcode_id,
+                lane_number=lane_number, read_number=read_number)
+            name = filepath.name
 
-        writer.writerow((sample_id, name, direction))
-
-    manifest_fh.close()
+            writer.writerow((sample_id, name, direction))
     result.manifest.write_data(manifest, manifest_fmt)
 
     metadata = yaml_fmt()
