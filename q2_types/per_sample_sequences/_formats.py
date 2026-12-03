@@ -9,6 +9,7 @@ import os
 import re
 import itertools
 import collections
+import csv
 import pathlib
 import subprocess
 
@@ -150,7 +151,11 @@ class _FastqManifestBase(model.TextFileFormat):
                 elif line.startswith('#'):
                     continue  # Comment line
 
-                cells = [c.strip() for c in line.rstrip('\n').split(',')]
+                try:
+                    cells = [c.strip() for c in next(csv.reader([line], strict=True))]
+                except csv.Error as error:
+                    raise ValidationError(
+                        'Invalid CSV on line %d: %s' % (i, error)) from error
                 if header is None:
                     if cells != self.EXPECTED_HEADER:
                         raise ValidationError(
@@ -284,10 +289,11 @@ class CasavaOneEightSingleLanePerSampleDirFmt(model.DirectoryFormat):
     def manifest(self):
         tmp_manifest = FastqManifestFormat()
         with tmp_manifest.open() as fh:
-            fh.write('sample-id,filename,direction\n')
+            writer = csv.writer(fh, lineterminator='\n')
+            writer.writerow(FastqManifestFormat.EXPECTED_HEADER)
             for fp, _ in self.sequences.iter_views(FastqGzFormat):
                 sample_id, _, _, _, direction = _parse_sequence_filename(fp)
-                fh.write('%s,%s,%s\n' % (sample_id, fp.name, direction))
+                writer.writerow((sample_id, fp.name, direction))
 
         df = _manifest_to_df(tmp_manifest, self.path.parent)
 

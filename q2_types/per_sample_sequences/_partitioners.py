@@ -9,6 +9,7 @@ import pandas as pd
 import numpy as np
 import yaml
 
+import csv
 import warnings
 import os
 
@@ -61,17 +62,17 @@ def _partition_helper(demux, num_partitions, paired):
     for i, _df in enumerate(partitioned_df, 1):
         result = result_class()
 
-        manifest_string = ''
+        manifest_rows = []
         for sample in _df.iterrows():
             sample_id = sample[0]
 
-            manifest_string += _partition_duplicate(
-                    sample, sample_id, result, 'forward')
+            manifest_rows.append(
+                _partition_duplicate(sample, sample_id, result, 'forward'))
             if paired:
-                manifest_string += _partition_duplicate(
-                    sample, sample_id, result, 'reverse')
+                manifest_rows.append(
+                    _partition_duplicate(sample, sample_id, result, 'reverse'))
 
-        manifest = _partition_write_manifest(manifest_string, paired)
+        manifest = _partition_write_manifest(manifest_rows, paired)
         result.manifest.write_data(manifest, FastqManifestFormat)
         _write_metadata_yaml(result)
 
@@ -87,7 +88,7 @@ def _partition_helper(demux, num_partitions, paired):
 
 def _partition_duplicate(sample, sample_id, result, direction):
     """ Duplicate the given direction of the sample into the result and return
-        the corresponding line for the manifest.
+        the corresponding row for the manifest.
     """
     in_path = sample[1][direction]
 
@@ -95,10 +96,10 @@ def _partition_duplicate(sample, sample_id, result, direction):
     out_path = os.path.join(result.path, artifact_name)
     duplicate(in_path, out_path)
 
-    return '%s,%s,%s\n' % (sample_id, artifact_name, direction)
+    return sample_id, artifact_name, direction
 
 
-def _partition_write_manifest(manifest_string, paired):
+def _partition_write_manifest(manifest_rows, paired):
     """ Add header to manifest then write to file.
     """
     manifest = FastqManifestFormat()
@@ -109,10 +110,10 @@ def _partition_write_manifest(manifest_string, paired):
             ('# direction is not meaningful in this file as these\n'
              '# data may be derived from forward, reverse, or \n'
              '# joined reads\n')
-    manifest_string = header_string + manifest_string
 
     with manifest.open() as manifest_fh:
-        manifest_fh.write(manifest_string)
+        manifest_fh.write(header_string)
+        csv.writer(manifest_fh, lineterminator='\n').writerows(manifest_rows)
 
     return manifest
 

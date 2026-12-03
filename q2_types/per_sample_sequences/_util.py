@@ -7,6 +7,7 @@
 # ----------------------------------------------------------------------------
 
 import collections
+import csv
 import gzip
 import os
 import re
@@ -53,7 +54,8 @@ def _single_lane_per_sample_fastq_helper(
     result = output_cls()
     manifest = manifest_fmt()
     manifest_fh = manifest.open()
-    manifest_fh.write('sample-id,filename,direction\n')
+    writer = csv.writer(manifest_fh, lineterminator='\n')
+    writer.writerow(manifest_fmt.EXPECTED_HEADER)
     for path, view in dirfmt.sequences.iter_views(fastq_fmt):
         parsed = _parse_sequence_filename(
             path, parse_lane=parse_lane,
@@ -71,7 +73,7 @@ def _single_lane_per_sample_fastq_helper(
                                                read_number=read_number)
         name = filepath.name
 
-        manifest_fh.write('%s,%s,%s\n' % (sample_id, name, direction))
+        writer.writerow((sample_id, name, direction))
 
     manifest_fh.close()
     result.manifest.write_data(manifest, manifest_fmt)
