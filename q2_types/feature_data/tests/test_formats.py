@@ -9,6 +9,7 @@
 import os
 import os.path
 import shutil
+import tempfile
 import unittest
 
 from q2_types.feature_data import (
@@ -206,6 +207,14 @@ class TestNucleicAcidFASTAFormats(TestPluginBase):
         format = DNAFASTAFormat(filepath, mode='r')
 
         format.validate()
+
+    def test_dna_fasta_format_rejects_crlf(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, 'windows.fasta')
+            with open(path, 'wb') as stream:
+                stream.write(b'>s1\r\nACGT\r\n')
+            with self.assertRaisesRegex(ValidationError, r'CRLF.*line 1'):
+                DNAFASTAFormat(path, mode='r').validate()
 
     def test_dna_fasta_format_bom_passes(self):
         filepath = self.get_data_path('dna-with-bom-passes.fasta')

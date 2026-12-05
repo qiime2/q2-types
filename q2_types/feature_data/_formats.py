@@ -191,10 +191,13 @@ class FASTAFormat(model.TextFileFormat):
                 fh.seek(0)
 
                 for line_number, line in enumerate(fh, 1):
-                    line = line.strip()
                     if line_number >= max_lines:
                         return
-                    line = line.decode('utf-8-sig')
+                    if line.endswith(b'\r\n'):
+                        raise ValidationError(
+                            f'Windows (CRLF) line ending on line {line_number}. '
+                            'Convert the FASTA file to Unix (LF) line endings.')
+                    line = line.strip().decode('utf-8-sig')
 
                     if line.startswith('>'):
                         num_seqs += 1
