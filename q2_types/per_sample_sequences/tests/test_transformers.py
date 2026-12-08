@@ -1217,6 +1217,21 @@ class TestFastqManifestV2Transformers(TestPluginBase):
         with obs.manifest.view(FastqManifestFormat).open() as obs_manifest:
             self.assertEqual(obs_manifest.read(), self.exp_pe_manifest)
 
+    def test_phred33_v2_rejects_invalid_fifth_record(self):
+        cases = (
+            (SingleEndFastqManifestPhred33V2,
+             SingleLanePerSampleSingleEndFastqDirFmt, 'single-MANIFEST'),
+            (PairedEndFastqManifestPhred33V2,
+             SingleLanePerSamplePairedEndFastqDirFmt, 'paired-MANIFEST'),
+        )
+        for from_fmt, to_fmt, manifest in cases:
+            with self.subTest(format=from_fmt.__name__):
+                with self.assertRaisesRegex(ValidationError,
+                                            'Invalid separator on line 19'):
+                    self.apply_transformation(
+                        from_fmt, to_fmt, 'invalid-fifth-record.fastq',
+                        f'absolute_manifests_v2/{manifest}')
+
 
 class TestMAGTransformers(TestPluginBase):
     package = "q2_types.per_sample_sequences.tests"

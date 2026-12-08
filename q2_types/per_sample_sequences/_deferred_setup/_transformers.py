@@ -225,8 +225,10 @@ def _13(ff: FastqManifestFormat) -> pd.DataFrame:
 def _14(fmt: SingleEndFastqManifestPhred33V2) \
         -> SingleLanePerSampleSingleEndFastqDirFmt:
     old_fmt = _manifest_v2_to_v1(fmt, FastqManifestFormat)
-    return _fastq_manifest_helper_partial(old_fmt, _copy_with_compression,
-                                          single_end=True)
+    result = _fastq_manifest_helper_partial(old_fmt, _copy_with_compression,
+                                           single_end=True)
+    result.validate(level='max')
+    return result
 
 
 @plugin.register_transformer
@@ -234,16 +236,20 @@ def _15(fmt: SingleEndFastqManifestPhred64V2) \
         -> SingleLanePerSampleSingleEndFastqDirFmt:
     warnings.warn(_phred64_warning)
     old_fmt = _manifest_v2_to_v1(fmt, FastqManifestFormat)
-    return _fastq_manifest_helper_partial(old_fmt, _write_phred64_to_phred33,
-                                          single_end=True)
+    result = _fastq_manifest_helper_partial(old_fmt, _write_phred64_to_phred33,
+                                           single_end=True)
+    result.validate(level='max')
+    return result
 
 
 @plugin.register_transformer
 def _16(fmt: PairedEndFastqManifestPhred33V2) \
         -> SingleLanePerSamplePairedEndFastqDirFmt:
     old_fmt = _manifest_v2_to_v1(fmt, FastqManifestFormat)
-    return _fastq_manifest_helper_partial(old_fmt, _copy_with_compression,
-                                          single_end=False)
+    result = _fastq_manifest_helper_partial(old_fmt, _copy_with_compression,
+                                           single_end=False)
+    result.validate(level='max')
+    return result
 
 
 @plugin.register_transformer
@@ -251,8 +257,10 @@ def _17(fmt: PairedEndFastqManifestPhred64V2) \
         -> SingleLanePerSamplePairedEndFastqDirFmt:
     warnings.warn(_phred64_warning)
     old_fmt = _manifest_v2_to_v1(fmt, FastqManifestFormat)
-    return _fastq_manifest_helper_partial(old_fmt, _write_phred64_to_phred33,
-                                          single_end=False)
+    result = _fastq_manifest_helper_partial(old_fmt, _write_phred64_to_phred33,
+                                           single_end=False)
+    result.validate(level='max')
+    return result
 
 
 @plugin.register_transformer
