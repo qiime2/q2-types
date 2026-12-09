@@ -298,5 +298,5 @@ def _21(dirfmt: MultiMAGSequencesDirFmt) \
 def _22(dirfmt: MultiFASTADirectoryFormat) -> MAGSequencesDirFmt:
     result = MAGSequencesDirFmt()
     for path, view in dirfmt.sequences.iter_views(DNAFASTAFormat):
-        qiime2.util.duplicate(str(view), str(result.path / path.name))
+        qiime2.util.duplicate(view.path, result.path / path.name)
     return result
