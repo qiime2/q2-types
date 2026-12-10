@@ -1217,38 +1217,45 @@ class TestFastqManifestV2Transformers(TestPluginBase):
         with obs.manifest.view(FastqManifestFormat).open() as obs_manifest:
             self.assertEqual(obs_manifest.read(), self.exp_pe_manifest)
 
-    def test_phred33_v2_rejects_invalid_fifth_record(self):
-        cases = (
-            (SingleEndFastqManifestPhred33V2,
-             SingleLanePerSampleSingleEndFastqDirFmt, 'single-MANIFEST'),
-            (PairedEndFastqManifestPhred33V2,
-             SingleLanePerSamplePairedEndFastqDirFmt, 'paired-MANIFEST'),
-        )
-        for from_fmt, to_fmt, manifest in cases:
-            with self.subTest(format=from_fmt.__name__):
-                with self.assertRaisesRegex(ValidationError,
-                                            'Invalid separator on line 19'):
-                    self.apply_transformation(
-                        from_fmt, to_fmt, 'invalid-fifth-record.fastq',
-                        f'absolute_manifests_v2/{manifest}')
+    def test_single_end_phred33_v2_rejects_invalid_fifth_record(self):
+        with self.assertRaisesRegex(ValidationError,
+                                    'Invalid separator on line 19'):
+            self.apply_transformation(
+                SingleEndFastqManifestPhred33V2,
+                SingleLanePerSampleSingleEndFastqDirFmt,
+                'invalid-fifth-record.fastq',
+                'absolute_manifests_v2/single-MANIFEST')
 
-    def test_phred64_v2_import_raises_message(self):
-        cases = (
-            (SingleEndFastqManifestPhred64V2,
-             SingleLanePerSampleSingleEndFastqDirFmt, 'single-MANIFEST'),
-            (PairedEndFastqManifestPhred64V2,
-             SingleLanePerSamplePairedEndFastqDirFmt, 'paired-MANIFEST'),
-        )
-        for from_fmt, to_fmt, manifest in cases:
-            with self.subTest(format=from_fmt.__name__):
-                with self.assertRaisesRegex(
-                        ValidationError,
-                        r"Malformed FASTQ file '.*invalid-fifth-record\.fastq'"
-                        r": Found incomplete/truncated FASTQ record at end "
-                        r"of file\."):
-                    self.apply_transformation(
-                        from_fmt, to_fmt, 'invalid-fifth-record.fastq',
-                        f'absolute_manifests_v2/{manifest}')
+    def test_paired_end_phred33_v2_rejects_invalid_fifth_record(self):
+        with self.assertRaisesRegex(ValidationError,
+                                    'Invalid separator on line 19'):
+            self.apply_transformation(
+                PairedEndFastqManifestPhred33V2,
+                SingleLanePerSamplePairedEndFastqDirFmt,
+                'invalid-fifth-record.fastq',
+                'absolute_manifests_v2/paired-MANIFEST')
+
+    def test_single_end_phred64_v2_import_raises_message(self):
+        with self.assertRaisesRegex(
+                ValidationError,
+                r"Malformed FASTQ file '.*invalid-fifth-record\.fastq'"
+                r": Found incomplete/truncated FASTQ record at end of file\."):
+            self.apply_transformation(
+                SingleEndFastqManifestPhred64V2,
+                SingleLanePerSampleSingleEndFastqDirFmt,
+                'invalid-fifth-record.fastq',
+                'absolute_manifests_v2/single-MANIFEST')
+
+    def test_paired_end_phred64_v2_import_raises_message(self):
+        with self.assertRaisesRegex(
+                ValidationError,
+                r"Malformed FASTQ file '.*invalid-fifth-record\.fastq'"
+                r": Found incomplete/truncated FASTQ record at end of file\."):
+            self.apply_transformation(
+                PairedEndFastqManifestPhred64V2,
+                SingleLanePerSamplePairedEndFastqDirFmt,
+                'invalid-fifth-record.fastq',
+                'absolute_manifests_v2/paired-MANIFEST')
 
 
 class TestMAGTransformers(TestPluginBase):
