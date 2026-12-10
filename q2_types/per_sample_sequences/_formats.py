@@ -92,34 +92,6 @@ class _PairedEndFastqManifestV2(FastqAbsolutePathManifestFormatV2):
     METADATA_COLUMNS = {'forward-absolute-filepath': 'forward',
                         'reverse-absolute-filepath': 'reverse'}
 
-    def _validate_(self, level):
-        super()._validate_(level)
-
-        manifest = pd.read_csv(
-            str(self.path), header=0, comment='#', dtype=str, sep='\t'
-        )
-
-        for _, row in manifest.iterrows():
-
-            file_name_rev = row['reverse-absolute-filepath']
-            file_name_fwd = row['forward-absolute-filepath']
-
-            if pd.isna(file_name_rev) or pd.isna(file_name_fwd):
-                break
-
-            file_path_rev = str(self.path.parent / file_name_rev)
-            file_path_fwd = str(self.path.parent / file_name_fwd)
-
-            if not (
-                os.path.exists(file_path_rev) and
-                os.path.exists(file_path_fwd)
-            ):
-                break
-
-            validate_paired_ends_equal_record_count(
-                file_path_fwd, file_path_rev
-            )
-
 
 class PairedEndFastqManifestPhred33V2(_PairedEndFastqManifestV2):
     pass

@@ -1219,6 +1219,84 @@ class TestFastqManifestV2Transformers(TestPluginBase):
         with obs.manifest.view(FastqManifestFormat).open() as obs_manifest:
             self.assertEqual(obs_manifest.read(), self.exp_pe_manifest)
 
+    def test_single_end_phred33_v2_rejects_invalid_fifth_record(self):
+        with self.assertRaisesRegex(ValidationError,
+                                    'Invalid separator on line 19'):
+            self.apply_transformation(
+                SingleEndFastqManifestPhred33V2,
+                SingleLanePerSampleSingleEndFastqDirFmt,
+                'invalid-fifth-record.fastq',
+                'absolute_manifests_v2/single-MANIFEST')
+
+    def test_paired_end_phred33_v2_rejects_invalid_fifth_record(self):
+        with self.assertRaisesRegex(ValidationError,
+                                    'Invalid separator on line 19'):
+            self.apply_transformation(
+                PairedEndFastqManifestPhred33V2,
+                SingleLanePerSamplePairedEndFastqDirFmt,
+                'invalid-fifth-record.fastq',
+                'absolute_manifests_v2/paired-MANIFEST')
+
+    def test_single_end_phred64_v2_import_raises_message(self):
+        with self.assertRaisesRegex(
+                ValidationError,
+                r"Malformed FASTQ file '.*invalid-fifth-record\.fastq'"
+                r": Found incomplete/truncated FASTQ record at end of file\."):
+            self.apply_transformation(
+                SingleEndFastqManifestPhred64V2,
+                SingleLanePerSampleSingleEndFastqDirFmt,
+                'invalid-fifth-record.fastq',
+                'absolute_manifests_v2/single-MANIFEST')
+
+    def test_paired_end_phred64_v2_import_raises_message(self):
+        with self.assertRaisesRegex(
+                ValidationError,
+                r"Malformed FASTQ file '.*invalid-fifth-record\.fastq'"
+                r": Found incomplete/truncated FASTQ record at end of file\."):
+            self.apply_transformation(
+                PairedEndFastqManifestPhred64V2,
+                SingleLanePerSamplePairedEndFastqDirFmt,
+                'invalid-fifth-record.fastq',
+                'absolute_manifests_v2/paired-MANIFEST')
+
+    def test_paired_end_phred33_v2_rejects_unequal_record_counts(self):
+        forward = self.get_data_path(
+            'unmatched_paired_end/sample-name-1_S1_L001_R1_001.fastq.gz')
+        reverse = self.get_data_path(
+            'unmatched_paired_end/sample-name-1_S1_L001_R2_001.fastq.gz')
+        manifest_path = self.template_manifest(
+            self.get_data_path('unmatched_paired_end/MANIFEST'),
+            {'r1': forward, 'r2': reverse})
+        transformer = self.get_transformer(
+            PairedEndFastqManifestPhred33V2,
+            SingleLanePerSamplePairedEndFastqDirFmt)
+        manifest = PairedEndFastqManifestPhred33V2(manifest_path, 'r')
+
+        with self.assertRaisesRegex(
+                ValidationError,
+                'A pair of paired-end files were found not to have the same '
+                r'number of records.* 8 records.* 4 records\.$'):
+            transformer(manifest)
+
+    def test_paired_end_phred64_v2_rejects_unequal_record_counts(self):
+        forward = self.get_data_path(
+            'unmatched_paired_end/sample-phred64_S1_L001_R1_001.fastq.gz')
+        reverse = self.get_data_path(
+            'unmatched_paired_end/sample-phred64_S1_L001_R2_001.fastq.gz')
+        manifest_path = self.template_manifest(
+            self.get_data_path('unmatched_paired_end/MANIFEST'),
+            {'r1': forward, 'r2': reverse})
+        transformer = self.get_transformer(
+            PairedEndFastqManifestPhred64V2,
+            SingleLanePerSamplePairedEndFastqDirFmt)
+        manifest = PairedEndFastqManifestPhred64V2(manifest_path, 'r')
+
+        with self.assertRaisesRegex(
+                ValidationError,
+                'A pair of paired-end files were found not to have the same '
+                r'number of records.* 8 records.* 4 records\.$'):
+            transformer(manifest)
+
 
 class TestMAGTransformers(TestPluginBase):
     package = "q2_types.per_sample_sequences.tests"
