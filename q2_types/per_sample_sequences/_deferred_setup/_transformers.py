@@ -18,6 +18,7 @@ import pandas as pd
 import qiime2.util
 
 from q2_types.feature_data import DNAFASTAFormat
+from q2_types.feature_data_mag import MAGSequencesDirFmt
 
 from .. import (
     SingleLanePerSampleSingleEndFastqDirFmt,
@@ -290,4 +291,12 @@ def _21(dirfmt: MultiMAGSequencesDirFmt) \
             shutil.copy(
                 mag_fp, os.path.join(result.path, sample_id, f"{mag_id}.fa")
             )
+    return result
+
+
+@plugin.register_transformer
+def _22(dirfmt: MultiFASTADirectoryFormat) -> MAGSequencesDirFmt:
+    result = MAGSequencesDirFmt()
+    for path, view in dirfmt.sequences.iter_views(DNAFASTAFormat):
+        qiime2.util.duplicate(view.path, result.path / path.name)
     return result

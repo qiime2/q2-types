@@ -368,8 +368,8 @@ class CasavaOneEightSingleLanePerSampleDirFmt(model.DirectoryFormat):
         elif self._REQUIRE_PAIRED:
             raise ValidationError("Reads are not paired end.")
 
-        # ensure read paired record counts match
-        if len(forward_fns) > 0 and len(reverse_fns) > 0:
+        # ensure read paired record counts match at max level
+        if level == 'max' and forward_fns and reverse_fns:
             for forward_fn, reverse_fn in zip(sorted(forward_fns),
                                               sorted(reverse_fns)):
                 forward_fp = self.path / forward_fn

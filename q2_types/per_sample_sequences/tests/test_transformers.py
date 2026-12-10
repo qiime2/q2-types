@@ -14,6 +14,7 @@ import io
 import shutil
 import string
 import warnings
+from pathlib import Path
 
 import skbio
 import yaml
@@ -23,6 +24,7 @@ from pandas._testing import assert_frame_equal
 from qiime2.plugin import ValidationError
 from qiime2.plugin.testing import TestPluginBase
 
+from q2_types.feature_data_mag import MAGSequencesDirFmt
 from q2_types.per_sample_sequences import (
     SingleLanePerSampleSingleEndFastqDirFmt,
     SingleLanePerSamplePairedEndFastqDirFmt,
@@ -1294,6 +1296,20 @@ class TestMAGTransformers(TestPluginBase):
             'mags/mags-fa-with-manifest'
         )
         obs.validate()
+
+    def test_multifile_dirfmt_to_mag_seqs_dirfmt(self):
+        obs = self.apply_transformation(
+            MultiFASTADirectoryFormat,
+            MAGSequencesDirFmt,
+            'collated_mags'
+        )
+        obs.validate()
+
+        source = Path(self.get_data_path('collated_mags'))
+        exp = {fp.name: fp.read_bytes() for fp in source.rglob('*.fasta')}
+        self.assertEqual(
+            {fp.name: fp.read_bytes() for fp in obs.path.iterdir()}, exp
+        )
 
 
 if __name__ == '__main__':

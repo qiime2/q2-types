@@ -28,7 +28,8 @@ DirFmt = TypeVar("DirFmt", bound=model.DirectoryFormat)
 def read_from_fasta(path, constructor=skbio.DNA, lowercase=False,
                     keep_spaces=False):
     return skbio.read(path, format='fasta', constructor=constructor,
-                      lowercase=lowercase, keep_spaces=keep_spaces)
+                      lowercase=lowercase, keep_spaces=keep_spaces,
+                      validate=False)
 
 
 def fasta_to_series(ff, constructor=skbio.DNA, lowercase=False,
@@ -61,6 +62,7 @@ class FastqGzFormat(model.BinaryFileFormat):
     A gzipped fastq file.
 
     """
+    COMPRESSION = 0
 
     def _check_n_records(self, n=None):
         counts = _fastq_record_counts.get() if n is None else None

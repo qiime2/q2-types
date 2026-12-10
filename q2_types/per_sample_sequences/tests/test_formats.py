@@ -397,9 +397,12 @@ class TestFormats(TestPluginBase):
         format = CasavaOneEightSingleLanePerSampleDirFmt(self.temp_dir.name,
                                                          mode='r')
 
-        with self.assertRaisesRegex(ValidationError,
-                                    'subdirectory.*Human_Kneecap'):
-            format.validate()
+        for level in ('min', 'max'):
+            with self.subTest(level=level):
+                with self.assertRaisesRegex(
+                        ValidationError, 'subdirectory.*Human_Kneecap'
+                ):
+                    format.validate(level)
 
     def test_casava_one_eight_slanepsample_dir_fmt_missing_directions(self):
         f = self.get_data_path('Human-Kneecap_S1_L001_R1_001.fastq.gz')
@@ -415,8 +418,12 @@ class TestFormats(TestPluginBase):
         format = CasavaOneEightSingleLanePerSampleDirFmt(self.temp_dir.name,
                                                          mode='r')
 
-        with self.assertRaisesRegex(ValidationError, 'matching.*Human-Other'):
-            format.validate()
+        for level in ('min', 'max'):
+            with self.subTest(level=level):
+                with self.assertRaisesRegex(
+                        ValidationError, 'matching.*Human-Other'
+                ):
+                    format.validate(level)
 
     def test_casava_one_eight_slanepsample_dir_fmt_duplicate_forwards(self):
         f = self.get_data_path('Human-Kneecap_S1_L001_R1_001.fastq.gz')
@@ -428,10 +435,12 @@ class TestFormats(TestPluginBase):
 
         format = CasavaOneEightSingleLanePerSampleDirFmt(self.temp_dir.name,
                                                          mode='r')
-
-        with self.assertRaisesRegex(ValidationError,
-                                    'Duplicate.*Human-Kneecap'):
-            format.validate()
+        for level in ('min', 'max'):
+            with self.subTest(level=level):
+                with self.assertRaisesRegex(
+                        ValidationError, 'Duplicate.*forward.*Human-Kneecap'
+                ):
+                    format.validate(level)
 
     def test_casava_one_eight_slanepsample_dir_fmt_duplicate_reverse(self):
         r = self.get_data_path(
@@ -444,10 +453,12 @@ class TestFormats(TestPluginBase):
 
         format = CasavaOneEightSingleLanePerSampleDirFmt(self.temp_dir.name,
                                                          mode='r')
-
-        with self.assertRaisesRegex(ValidationError,
-                                    'Duplicate.*Human-Kneecap'):
-            format.validate()
+        for level in ('min', 'max'):
+            with self.subTest(level=level):
+                with self.assertRaisesRegex(
+                        ValidationError, 'Duplicate.*reverse.*Human-Kneecap'
+                ):
+                    format.validate(level)
 
     def test_casava_one_eight_slanepsample_dir_fmt_paired_match(self):
         file_path_fwd = self.get_data_path(
@@ -469,13 +480,13 @@ class TestFormats(TestPluginBase):
         format = CasavaOneEightSingleLanePerSampleDirFmt(
             self.temp_dir.name, mode='r'
         )
-        for level in ('min', 'max'):
-            with self.subTest(level=level):
-                with self.assertRaisesRegex(
-                        ValidationError,
-                        'A pair of paired-end files were found not to have '
-                        'the same number of records'):
-                    format.validate(level)
+        format.validate('min')
+        with self.assertRaisesRegex(
+                ValidationError,
+                "A pair of paired-end files were found not to have the same "
+                "number of records"
+                ):
+            format.validate('max')
 
     def test_casava_paired_record_count_context(self):
         forward = shutil.copy(
@@ -592,8 +603,12 @@ class TestFormats(TestPluginBase):
         format = SingleLanePerSampleSingleEndFastqDirFmt(
             self.temp_dir.name, mode='r')
 
-        with self.assertRaisesRegex(ValidationError, 'Forward and reverse'):
-            format.validate()
+        for level in ('min', 'max'):
+            with self.subTest(level=level):
+                with self.assertRaisesRegex(
+                        ValidationError, 'Forward and reverse'
+                ):
+                    format.validate(level)
 
     def test_slanepsample_paired_end_fastq_dir_fmt_validate_positive(self):
         filenames = ('paired_end_data/MANIFEST', 'metadata.yml',
@@ -634,9 +649,10 @@ class TestFormats(TestPluginBase):
         format = SingleLanePerSamplePairedEndFastqDirFmt(
             self.temp_dir.name, mode='r')
 
-        with self.assertRaisesRegex(ValidationError,
-                                    'paired'):
-            format.validate()
+        for level in ('min', 'max'):
+            with self.subTest(level=level):
+                with self.assertRaisesRegex(ValidationError, 'paired'):
+                    format.validate(level)
 
     def test_slanepsample_paired_end_fastq_dir_fmt_incorrect_filenames(self):
         filenames = ('single_end_data/MANIFEST.txt', 'metadata.yml.txt',
