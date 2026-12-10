@@ -1126,10 +1126,6 @@ class TestFastqManifestTransformers(TestPluginBase):
             _validate_paired_end_fastq_manifest_directions(manifest)
 
 
-# NOTE: we are really only interested in the manifest, since these transformers
-# primarily transform the V2 TSV manifests to the (older) CSV manifests. The
-# only things asserted here are facts about the manifest and not the actual
-# data assets, themselves.
 class TestFastqManifestV2Transformers(TestPluginBase):
     package = "q2_types.per_sample_sequences.tests"
 
@@ -1149,6 +1145,13 @@ class TestFastqManifestV2Transformers(TestPluginBase):
             "Peanut-Eyeball,Peanut-Eyeball_1_L001_R1_001.fastq.gz,forward\n"
             "Human-Kneecap,Human-Kneecap_2_L001_R2_001.fastq.gz,reverse\n"
             "Peanut-Eyeball,Peanut-Eyeball_3_L001_R2_001.fastq.gz,reverse\n")
+        unmatched_forward = self.get_data_path(
+            'unmatched_paired_end/sample-name-1_S1_L001_R1_001.fastq.gz')
+        unmatched_reverse = self.get_data_path(
+            'unmatched_paired_end/sample-name-1_S1_L001_R2_001.fastq.gz')
+        self.unmatched_paired_end_manifest = self.template_manifest(
+            self.get_data_path('unmatched_paired_end/MANIFEST'),
+            {'r1': unmatched_forward, 'r2': unmatched_reverse})
 
         warnings.filterwarnings(
             'ignore',
@@ -1256,6 +1259,32 @@ class TestFastqManifestV2Transformers(TestPluginBase):
                 SingleLanePerSamplePairedEndFastqDirFmt,
                 'invalid-fifth-record.fastq',
                 'absolute_manifests_v2/paired-MANIFEST')
+
+    def test_paired_end_phred33_v2_rejects_unequal_record_counts(self):
+        transformer = self.get_transformer(
+            PairedEndFastqManifestPhred33V2,
+            SingleLanePerSamplePairedEndFastqDirFmt)
+        manifest = PairedEndFastqManifestPhred33V2(
+            self.unmatched_paired_end_manifest, 'r')
+
+        with self.assertRaisesRegex(
+                ValidationError,
+                'A pair of paired-end files were found not to have the same '
+                r'number of records.* 8 records.* 4 records\.$'):
+            transformer(manifest)
+
+    def test_paired_end_phred64_v2_rejects_unequal_record_counts(self):
+        transformer = self.get_transformer(
+            PairedEndFastqManifestPhred64V2,
+            SingleLanePerSamplePairedEndFastqDirFmt)
+        manifest = PairedEndFastqManifestPhred64V2(
+            self.unmatched_paired_end_manifest, 'r')
+
+        with self.assertRaisesRegex(
+                ValidationError,
+                'A pair of paired-end files were found not to have the same '
+                r'number of records.* 8 records.* 4 records\.$'):
+            transformer(manifest)
 
 
 class TestMAGTransformers(TestPluginBase):
