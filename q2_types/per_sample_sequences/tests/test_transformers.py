@@ -1149,13 +1149,21 @@ class TestFastqManifestV2Transformers(TestPluginBase):
             "Peanut-Eyeball,Peanut-Eyeball_1_L001_R1_001.fastq.gz,forward\n"
             "Human-Kneecap,Human-Kneecap_2_L001_R2_001.fastq.gz,reverse\n"
             "Peanut-Eyeball,Peanut-Eyeball_3_L001_R2_001.fastq.gz,reverse\n")
-        unmatched_forward = self.get_data_path(
+        unmatched_manifest = self.get_data_path('unmatched_paired_end/MANIFEST')
+        phred33_forward = self.get_data_path(
             'unmatched_paired_end/sample-name-1_S1_L001_R1_001.fastq.gz')
-        unmatched_reverse = self.get_data_path(
+        phred33_reverse = self.get_data_path(
             'unmatched_paired_end/sample-name-1_S1_L001_R2_001.fastq.gz')
-        self.unmatched_paired_end_manifest = self.template_manifest(
-            self.get_data_path('unmatched_paired_end/MANIFEST'),
-            {'r1': unmatched_forward, 'r2': unmatched_reverse})
+        self.unmatched_phred33_manifest = self.template_manifest(
+            unmatched_manifest, {'r1': phred33_forward, 'r2': phred33_reverse})
+
+        phred64_forward = self.get_data_path(
+            'unmatched_paired_end/sample-phred64_S1_L001_R1_001.fastq.gz')
+        phred64_reverse = self.get_data_path(
+            'unmatched_paired_end/sample-phred64_S1_L001_R2_001.fastq.gz')
+        self.unmatched_phred64_manifest = self.template_manifest(
+            unmatched_manifest, {'r1': phred64_forward, 'r2': phred64_reverse},
+            filename='phred64-MANIFEST')
 
         warnings.filterwarnings(
             'ignore',
@@ -1167,11 +1175,11 @@ class TestFastqManifestV2Transformers(TestPluginBase):
         super().tearDown()
         warnings.resetwarnings()
 
-    def template_manifest(self, filepath, ctx):
+    def template_manifest(self, filepath, ctx, *, filename=None):
         with open(filepath) as fh:
             tmpl = string.Template(fh.read())
-        basename = os.path.basename(filepath)
-        file_ = os.path.join(self.temp_dir.name, basename)
+        file_ = os.path.join(self.temp_dir.name,
+                             filename or os.path.basename(filepath))
         with open(file_, 'w') as fh:
             fh.write(tmpl.substitute(**ctx))
         return file_
@@ -1269,7 +1277,7 @@ class TestFastqManifestV2Transformers(TestPluginBase):
             PairedEndFastqManifestPhred33V2,
             SingleLanePerSamplePairedEndFastqDirFmt)
         manifest = PairedEndFastqManifestPhred33V2(
-            self.unmatched_paired_end_manifest, 'r')
+            self.unmatched_phred33_manifest, 'r')
 
         with self.assertRaisesRegex(
                 ValidationError,
@@ -1282,7 +1290,7 @@ class TestFastqManifestV2Transformers(TestPluginBase):
             PairedEndFastqManifestPhred64V2,
             SingleLanePerSamplePairedEndFastqDirFmt)
         manifest = PairedEndFastqManifestPhred64V2(
-            self.unmatched_paired_end_manifest, 'r')
+            self.unmatched_phred64_manifest, 'r')
 
         with self.assertRaisesRegex(
                 ValidationError,
