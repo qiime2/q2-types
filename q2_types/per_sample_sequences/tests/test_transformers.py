@@ -1126,6 +1126,10 @@ class TestFastqManifestTransformers(TestPluginBase):
             _validate_paired_end_fastq_manifest_directions(manifest)
 
 
+# NOTE: we are really only interested in the manifest, since these transformers
+# primarily transform the V2 TSV manifests to the (older) CSV manifests. The
+# only things asserted here are facts about the manifest and not the actual
+# data assets, themselves.
 class TestFastqManifestV2Transformers(TestPluginBase):
     package = "q2_types.per_sample_sequences.tests"
 
