@@ -1232,6 +1232,24 @@ class TestFastqManifestV2Transformers(TestPluginBase):
                         from_fmt, to_fmt, 'invalid-fifth-record.fastq',
                         f'absolute_manifests_v2/{manifest}')
 
+    def test_phred64_v2_import_raises_message(self):
+        cases = (
+            (SingleEndFastqManifestPhred64V2,
+             SingleLanePerSampleSingleEndFastqDirFmt, 'single-MANIFEST'),
+            (PairedEndFastqManifestPhred64V2,
+             SingleLanePerSamplePairedEndFastqDirFmt, 'paired-MANIFEST'),
+        )
+        for from_fmt, to_fmt, manifest in cases:
+            with self.subTest(format=from_fmt.__name__):
+                with self.assertRaisesRegex(
+                        ValidationError,
+                        r"Malformed FASTQ file '.*invalid-fifth-record\.fastq'"
+                        r": Found incomplete/truncated FASTQ record at end "
+                        r"of file\."):
+                    self.apply_transformation(
+                        from_fmt, to_fmt, 'invalid-fifth-record.fastq',
+                        f'absolute_manifests_v2/{manifest}')
+
 
 class TestMAGTransformers(TestPluginBase):
     package = "q2_types.per_sample_sequences.tests"

@@ -293,12 +293,17 @@ _phred64_warning = ('Importing of PHRED 64 data is slow as it is converted '
 def _write_phred64_to_phred33(phred64_path, phred33_path):
     with open(phred64_path, 'rb') as phred64_fh, \
          open(phred33_path, 'wb') as phred33_fh:
-        for seq in skbio.io.read(phred64_fh, format='fastq',
-                                 variant='illumina1.3'):
-            skbio.io.write(seq, into=phred33_fh,
-                           format='fastq',
-                           variant='illumina1.8',
-                           compression='gzip')
+        try:
+            for seq in skbio.io.read(phred64_fh, format='fastq',
+                                     variant='illumina1.3'):
+                skbio.io.write(seq, into=phred33_fh,
+                               format='fastq',
+                               variant='illumina1.8',
+                               compression='gzip')
+        except (skbio.io.FASTQFormatError, ValueError) as e:
+            raise ValidationError(
+                f'Malformed FASTQ file {phred64_path!r}: {e}'
+            ) from e
 
 
 def _manifest_v2_to_v1(fmt, manifest_fmt):
