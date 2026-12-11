@@ -277,6 +277,14 @@ class TestFastqGzFormat(TestPluginBase):
         with self.assertRaisesRegex(ValidationError, 'Header.*1'):
             format.validate()
 
+    def test_validate_blank_second_header(self):
+        filepath = self.get_data_path('blank-second-header.fastq.gz')
+        format = FastqGzFormat(filepath, mode='r')
+
+        with self.assertRaisesRegex(ValidationError,
+                                    'Header on line 5 is not FASTQ'):
+            format.validate(level='max')
+
     def test_validate_mixed_case(self):
         filepath = self.get_data_path('mixed-case.fastq.gz')
         format = FastqGzFormat(filepath, mode='r')
