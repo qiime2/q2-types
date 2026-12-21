@@ -69,7 +69,7 @@ class FastqGzFormat(model.BinaryFileFormat):
             for i, record in file_:
                 header, seq, sep, qual = record
 
-                if not header.startswith('@'):
+                if header[0] != '@':
                     raise ValidationError('Header on line %d is not FASTQ, '
                                           'records may be misaligned' %
                                           (i * 4 + 1))
@@ -86,7 +86,7 @@ class FastqGzFormat(model.BinaryFileFormat):
                     raise ValidationError('Missing separator for record '
                                           'beginning on line %d'
                                           % (i * 4 + 1))
-                elif not sep.startswith('+'):
+                elif sep[0] != '+':
                     raise ValidationError('Invalid separator on line %d'
                                           % (i * 4 + 3))
 
