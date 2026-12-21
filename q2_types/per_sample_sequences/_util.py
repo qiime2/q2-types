@@ -19,6 +19,8 @@ import yaml
 
 from qiime2.plugin import ValidationError
 
+from .._util import _fastq_record_counts
+
 
 # Note: we DI all of the formats into these utils so that we don't wind
 # up in circular import mayhem. That is all.
@@ -368,6 +370,11 @@ def validate_paired_ends_equal_record_count(file_fwd: str, file_rev: str):
     Ensures that the number of lines in the `file_fwd` and `file_rev` fastq
     files match.
 
+    Reads the dictionary that FastqGzFormat._check_n_records() populates
+    with record counts keyed by file path. The ContextVar defaults to None
+    outside directory validation. If either cached count is missing, counts
+    lines in both files to compare like units.
+
     Parameters
     ----------
     file_fwd : str
@@ -380,6 +387,8 @@ def validate_paired_ends_equal_record_count(file_fwd: str, file_rev: str):
     ValidationError
         If the line counts of the forward and reverse read files are not equal.
     """
+    counts = _fastq_record_counts.get() or {}
+
     def count_lines(file):
         num_lines = 0
         with gzip.open(file, 'rb') as f:
@@ -387,8 +396,11 @@ def validate_paired_ends_equal_record_count(file_fwd: str, file_rev: str):
                 num_lines = num_lines + block.count(b'\n')
         return num_lines
 
-    fwd_count = count_lines(file_fwd)
-    rev_count = count_lines(file_rev)
+    use_cached_counts = file_fwd in counts and file_rev in counts
+    fwd_count = (
+        counts[file_fwd] if use_cached_counts else count_lines(file_fwd))
+    rev_count = (
+        counts[file_rev] if use_cached_counts else count_lines(file_rev))
 
     if fwd_count != rev_count:
         raise ValidationError(
